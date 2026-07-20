@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมทศกัณฐ์กู้ชีพ 10 หน้า - เรียนรู้การช่วยชีวิตฉุกเฉิน</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Mitr & Prompt for Modern Thai Look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Prompt:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #0d0d11;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .font-mitr {
+            font-family: 'Mitr', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111116;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d97706;
+            border-radius: 4px;
+        }
+        /* Pulsing & animations */
+        @keyframes pulse-gold {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
+            50% { transform: scale(1.03); box-shadow: 0 0 25px rgba(245, 158, 11, 0.8); }
+        }
+        .pulse-gold-btn {
+            animation: pulse-gold 2s infinite ease-in-out;
+        }
+        /* Golden Text Gradient */
+        .text-gold {
+            background: linear-gradient(to bottom, #ffe066 0%, #f59e0b 50%, #b45309 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0px 2px 4px rgba(0,0,0,0.5);
+        }
+        /* Totsakan grid card transition */
+        .face-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .face-card:hover {
+            transform: translateY(-8px) scale(1.05);
+        }
+        /* Shake effect for wrong answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .shake-element {
+            animation: shake 0.5s ease-in-out;
+        }
+        .print-certificate {
+            display: none;
+        }
+        @media print {
+            body {
+                background: #fff !important;
+                color: #111827 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-certificate {
+                display: block !important;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            .print-certificate .certificate-box {
+                border: 4px double #b45309;
+                border-radius: 28px;
+                background: linear-gradient(135deg, #fffdf2 0%, #fff9db 100%);
+                box-shadow: none;
+                color: #111827;
+            }
+            .print-certificate .certificate-ribbon {
+                background: linear-gradient(90deg, #b45309, #f59e0b);
+                color: #fff;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <script>
+        // Web Audio Synthesizer for Workpoint-style dramatic SFX
+        const AudioSynth = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playGong() {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, this.ctx.currentTime); // Low A
+                osc.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + 1.5);
+                
+                gain.gain.setValueAtTime(0.8, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 2);
+                
+                // Low-pass filter for rich brassy sound
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 400;
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + 2.2);
+            },
+            playCorrect() {
+                this.init();
+                const now = this.ctx.currentTime;
+                // Double chime (Ding-Ding)
+                const playChime = (freq, start, duration) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.3, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + duration);
+                };
+                playChime(523.25, now, 0.4); // C5
+                playChime(659.25, now + 0.15, 0.6); // E5
+            },
+            playWrong() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc1.type = 'sawtooth';
+                osc2.type = 'sawtooth';
+                
+                // Dissonant low frequency buzz
+                osc1.frequency.setValueAtTime(130, now);
+                osc2.frequency.setValueAtTime(135, now);
+                
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+                
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc1.start(now);
+                osc2.start(now);
+                
+                osc1.stop(now + 0.9);
+                osc2.stop(now + 0.9);
+            },
+            playTick() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(800, now);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            },
+            playFanfare() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // Arpeggio C Major
+                notes.forEach((freq, index) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(freq, now + index * 0.15);
+                    gain.gain.setValueAtTime(0.2, now + index * 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.15 + 0.6);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + index * 0.15);
+                    osc.stop(now + index * 0.15 + 0.65);
+                });
+            }
+        };
+    </script>
+
+    <section id="certificate-print" class="print-certificate p-4 sm:p-8">
+        <div class="certificate-box mx-auto max-w-4xl border-4 border-amber-600 rounded-[32px] p-8 sm:p-12 text-center shadow-2xl">
+            <div class="certificate-ribbon inline-block rounded-full px-4 py-2 text-sm font-bold tracking-[0.3em] uppercase mb-6">
+                ใบรับรองกู้ชีพจำลอง
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-black text-gold mb-4">ผู้พิชิต 'แจ็กพอตทศกัณฐ์กู้ชีพ'</h2>
+            <p class="text-sm sm:text-base text-gray-700 leading-relaxed">
+                ใบรับรองนี้ยืนยันว่าคุณผ่านการท้าทายความรู้ด้านการช่วยชีวิตฉุกเฉินและพร้อมรับมือสถานการณ์อันตรายด้วยความรู้พื้นฐานที่ถูกต้อง
+            </p>
+            <div class="mt-8 border-t border-amber-500/40 pt-6">
+                <p class="text-xs uppercase tracking-[0.35em] text-amber-600">ประกาศนียบัตรจำลอง</p>
+                <p class="text-sm text-gray-600 mt-2">สาขาความรู้: CPR, AED, หยุดเลือด, ชัก, ลมแดด, น้ำร้อนลวก, งูกัด, ท่าพักฟื้น</p>
+            </div>
+        </div>
+    </section>
+
+    <header class="no-print bg-gradient-to-b from-[#181824] to-[#0d0d11] border-b-2 border-amber-500/30 px-4 py-3 shadow-xl">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="relative bg-amber-500 text-slate-950 rounded-lg p-2.5 font-extrabold text-2xl tracking-wider border-2 border-yellow-300 shadow-lg shadow-amber-500/20">
+                    <span class="font-mitr">๑๐</span>
+                    <div class="absolute -top-1.5 -right-1.5 w-3 h-3 bg-red-500 rounded-full animate-ping"></div>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-wide text-gold">เกมทศกัณฐ์กู้ชีพ</h1>
+                    <p class="text-xs text-yellow-500/80 font-mitr font-light">10 หน้ากู้ชีพ... คุณจะพิชิตแจ็กพอตแห่งการช่วยชีวิตได้หรือไม่!</p>
+                </div>
+            </div>
+            
+            <!-- Game Info / Lives & Score -->
+            <div class="flex items-center gap-6 bg-slate-900/80 border border-slate-700/60 px-5 py-2 rounded-xl">
+                <div class="text-center">
+                    <p class="text-[10px] text-gray-400 font-mitr">คะแนนสะสม</p>
+                    <p class="text-lg font-bold text-amber-400" id="global-score">0 / 10</p>
+                </div>
+                <div class="h-8 w-px bg-slate-700"></div>
+                <div class="text-center">
+                    <p class="text-[10px] text-gray-400 font-mitr">พลังชีวิตกู้ชีพ</p>
+                    <div class="flex gap-1 mt-0.5" id="heart-container">
+                        <!-- Lives rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="no-print flex-grow max-w-5xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-center">
+        
+        <!-- ================= LOBBY SCREEN ================= -->
+        <div id="screen-lobby" class="bg-gradient-to-br from-[#1b1b26] to-[#0f0f15] border-2 border-amber-500/40 rounded-3xl p-6 sm:p-10 shadow-2xl text-center relative overflow-hidden">
+            <!-- Decorative Thai Art Overlays -->
+            <div class="absolute -top-10 -left-10 w-40 h-40 bg-amber-500/5 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-red-500/5 rounded-full blur-3xl"></div>
+            
+            <div class="max-w-xl mx-auto">
+                <div class="inline-block mb-6 relative">
+                    <!-- Custom SVG Totsakan Styled Giant Helmet -->
+                    <svg class="w-32 h-32 mx-auto drop-shadow-[0_0_15px_rgba(245,158,11,0.5)]" viewBox="0 0 100 100">
+                        <path d="M50,5 C30,20 25,35 25,55 C25,75 35,90 50,95 C65,90 75,75 75,55 C75,35 70,20 50,5 Z" fill="#1b4d3e" stroke="#f59e0b" stroke-width="2.5" />
+                        <!-- Golden crown spire -->
+                        <path d="M50,5 L48,22 L52,22 Z" fill="#f59e0b" />
+                        <circle cx="50" cy="12" r="3" fill="#ef4444" />
+                        <circle cx="50" cy="18" r="2" fill="#3b82f6" />
+                        <!-- Giant Eyes -->
+                        <ellipse cx="38" cy="48" rx="7" ry="5" fill="#ffffff" stroke="#b45309" stroke-width="2" />
+                        <ellipse cx="62" cy="48" rx="7" ry="5" fill="#ffffff" stroke="#b45309" stroke-width="2" />
+                        <circle cx="40" cy="48" r="3.5" fill="#000000" />
+                        <circle cx="60" cy="48" r="3.5" fill="#000000" />
+                        <path d="M30,41 Q38,36 44,43" stroke="#f59e0b" stroke-width="2.5" fill="none" />
+                        <path d="M70,41 Q62,36 56,43" stroke="#f59e0b" stroke-width="2.5" fill="none" />
+                        <!-- Red Lips & White Fangs -->
+                        <path d="M35,68 Q50,75 65,68 Q50,60 35,68 Z" fill="#ef4444" />
+                        <polygon points="37,65 39,70 41,65" fill="#ffffff" />
+                        <polygon points="63,65 61,70 59,65" fill="#ffffff" />
+                        <!-- Golden Facial Line Decoration -->
+                        <path d="M50,45 L50,62" stroke="#f59e0b" stroke-width="1.5" />
+                        <path d="M30,58 Q50,65 70,58" stroke="#f59e0b" stroke-dasharray="2,2" fill="none" />
+                    </svg>
+                </div>
+                
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-3 text-gold tracking-wide">เกมทศกัณฐ์กู้ชีพ 10 หน้า</h2>
+                <p class="text-sm sm:text-base text-gray-300 font-light mb-6 leading-relaxed">
+                    ยินดีต้อนรับสู่เวทีตอบคำถามสุดระทึก! คุณจะต้องเผชิญหน้ากับ <span class="text-amber-400 font-semibold">10 ด่านช่วยชีวิตฉุกเฉิน</span> เพื่อสะสมคะแนนแจ็กพอต ทุกคำตอบของคุณส่งผลต่อชีวิตของผู้ประสบภัยจริงๆ มาเรียนรู้และปกป้องชีวิตผู้คนไปพร้อมกัน!
+                </p>
+
+                <!-- Dramatic Host's Dialogue -->
+                <div class="bg-slate-950/70 border-l-4 border-amber-500 p-4 rounded-r-xl text-left mb-6 max-w-lg mx-auto">
+                    <p class="text-xs text-amber-500 font-bold tracking-widest uppercase mb-1"><i class="fa-solid fa-microphone-lines mr-1.5 animate-pulse"></i> คำแนะนำจากคุณทศ (พิธีกร)</p>
+                    <p class="text-sm text-gray-200 font-normal leading-relaxed">
+                        "สวัสดีครับแฟนๆ รายการ! 10 หน้านี้คือ 10 สถานการณ์ฉุกเฉินที่คุณอาจเจอในชีวิตจริง! เลือกรักษาชีวิตผู้คน ตอบให้ถูก และกวาดคะแนนเต็มสิบไปเลยครับ... พร้อมจะเปิดหน้าแรกหรือยัง?!"
+                    </p>
+                </div>
+
+                <div class="max-w-2xl mx-auto mb-8">
+                    <p class="text-[11px] uppercase tracking-[0.3em] text-amber-400/80 font-semibold mb-3">หัวข้อหลักในหน้านี้</p>
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <span class="px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] text-amber-400 font-mitr">CPR & AED</span>
+                        <span class="px-3 py-1 rounded-full border border-red-500/30 bg-red-500/10 text-[11px] text-red-400 font-mitr">หยุดเลือด</span>
+                        <span class="px-3 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] text-cyan-400 font-mitr">สิ่งอุดกั้นทางเดินหายใจ</span>
+                        <span class="px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-[11px] text-emerald-400 font-mitr">ชัก / ลมแดด / น้ำร้อนลวก</span>
+                        <span class="px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/10 text-[11px] text-purple-400 font-mitr">งูกัด / ท่าพักฟื้น</span>
+                    </div>
+                </div>
+
+                <button onclick="startGame()" class="pulse-gold-btn bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold text-lg sm:text-xl py-3.5 px-10 rounded-full shadow-lg border-2 border-yellow-300 transition-transform active:scale-95">
+                    <i class="fa-solid fa-circle-play mr-2"></i> เริ่มท้าทาย 10 หน้ากู้ชีพ
+                </button>
+            </div>
+        </div>
+
+
+        <!-- ================= GAME BOARD SCREEN (10 FACES) ================= -->
+        <div id="screen-board" class="hidden space-y-6">
+            <!-- Board Intro Header -->
+            <div class="text-center">
+                <p class="text-xs text-yellow-500 font-mitr tracking-widest uppercase">บอร์ดประจันหน้า</p>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-gold">กรุณาเลือกเปิด "หน้าทศกัณฐ์"</h3>
+                <p class="text-sm text-gray-400 mt-1">คลิกที่หน้ากู้ชีพที่ยังไม่ได้ตอบเพื่อท้าทาย หากตอบถูกจะผ่านด่าน!</p>
+                <div class="mt-4 inline-flex flex-wrap justify-center gap-2 max-w-2xl mx-auto">
+                    <span class="px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] text-amber-400 font-mitr">CPR & AED</span>
+                    <span class="px-3 py-1 rounded-full border border-red-500/30 bg-red-500/10 text-[11px] text-red-400 font-mitr">หยุดเลือด</span>
+                    <span class="px-3 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] text-cyan-400 font-mitr">สิ่งอุดกั้นทางเดินหายใจ</span>
+                    <span class="px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-[11px] text-emerald-400 font-mitr">ชัก / ลมแดด / น้ำร้อนลวก</span>
+                    <span class="px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/10 text-[11px] text-purple-400 font-mitr">งูกัด / ท่าพักฟื้น</span>
+                </div>
+            </div>
+
+            <!-- The Grid of 10 Faces -->
+            <!-- Layout structured like classic Workpoint grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 max-w-4xl mx-auto" id="totsakan-faces-grid">
+                <!-- Faces generated dynamically via JavaScript -->
+            </div>
+
+            <!-- Mini Tutor Tip of the Day -->
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 text-center max-w-xl mx-auto flex items-center justify-center gap-3">
+                <span class="text-2xl">💡</span>
+                <p class="text-xs sm:text-sm text-gray-300 text-left font-light leading-relaxed">
+                    <strong class="text-amber-400">เกร็ดความรู้:</strong> หากเจอผู้หมดสติและไม่หายใจ สิ่งที่ต้องทำเป็นอย่างแรกคือตรวจความปลอดภัย โทรขอความช่วยเหลือ <span class="text-red-400 font-semibold">1669</span> แล้วรีบทำ CPR ทันที!
+                </p>
+            </div>
+        </div>
+
+
+        <!-- ================= CHALLENGE SCREEN ================= -->
+        <div id="screen-challenge" class="hidden bg-gradient-to-b from-[#161622] to-[#0e0e14] border-2 border-amber-500/30 rounded-3xl p-5 sm:p-8 shadow-2xl relative">
+            
+            <!-- Question Header / Timer -->
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4 mb-5">
+                <div class="flex items-center gap-2">
+                    <span id="challenge-badge" class="bg-amber-500/20 text-amber-400 text-xs font-semibold px-3 py-1 rounded-full border border-amber-500/30 font-mitr">
+                        หน้ากู้ชีพที่ X
+                    </span>
+                    <h4 id="challenge-topic" class="text-sm sm:text-base font-bold text-gray-300">หัวข้อท้าทาย</h4>
+                </div>
+                <!-- Time limits -->
+                <div class="flex items-center gap-2 bg-red-950/50 border border-red-500/30 px-3 py-1.5 rounded-xl text-red-400">
+                    <i class="fa-regular fa-clock animate-pulse"></i>
+                    <span id="challenge-timer" class="font-mono font-bold text-lg">30</span>
+                </div>
+            </div>
+
+            <!-- The Question / Prompt Container -->
+            <div class="mb-6">
+                <h3 id="challenge-question" class="text-lg sm:text-2xl font-bold text-white mb-2 leading-snug">
+                    คำถามท้าทายจะปรากฏตรงนี้?
+                </h3>
+                <p id="challenge-desc" class="text-xs sm:text-sm text-gray-400">
+                    คำชี้แจงเพื่อช่วยในการตอบคำถาม
+                </p>
+            </div>
+
+            <!-- This section adapts dynamically based on challenge type -->
+            <div id="interactive-area" class="bg-slate-950/80 rounded-2xl p-4 sm:p-6 min-h-[220px] flex flex-col justify-center items-center border border-slate-800 mb-6">
+                <!-- Interactive Canvas, Map, Clickable, Pad selectors will reside here -->
+            </div>
+
+            <!-- Host Dialogue Bubble in Action -->
+            <div class="flex items-start gap-3 bg-amber-500/5 rounded-xl p-3 border border-amber-500/10 mb-6">
+                <div class="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center text-slate-950 flex-shrink-0 text-lg font-bold">
+                    ท
+                </div>
+                <div>
+                    <p class="text-[11px] text-amber-500 font-bold font-mitr tracking-wide">ผู้ดำเนินรายการ</p>
+                    <p id="host-speech" class="text-xs sm:text-sm text-gray-300 italic">
+                        "ใจเย็นๆ ครับ ค่อยๆ วิเคราะห์สถานการณ์นี้ให้ปลอดภัยที่สุดนะครับ..."
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controls (e.g., Submit) if not single-click -->
+            <div class="flex justify-end gap-3" id="challenge-controls">
+                <!-- Dynamic actions added here if needed -->
+            </div>
+        </div>
+
+
+        <!-- ================= EXPLANATION MODAL (IN-GAME SCREEN) ================= -->
+        <div id="screen-feedback" class="hidden bg-gradient-to-b from-[#181d2a] to-[#0d1017] border-2 border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
+            
+            <div class="text-center mb-6">
+                <!-- Big Feedback Icon -->
+                <div id="feedback-icon-container" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl mb-4 border-4">
+                    <!-- Dynamic Check / Cross -->
+                </div>
+                <h3 id="feedback-title" class="text-2xl sm:text-3xl font-extrabold mb-1">ผลลัพธ์ด่านนี้!</h3>
+                <p id="feedback-subtitle" class="text-sm font-mitr">ผลคะแนนและการประเมิน</p>
+            </div>
+
+            <!-- The Educational Context Panel -->
+            <div class="bg-slate-900/90 rounded-2xl p-5 border border-slate-800 space-y-4 mb-6">
+                <h4 class="font-bold text-amber-400 text-base sm:text-lg border-b border-slate-800 pb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-user-doctor"></i> คู่มือกู้ชีพฉุกเฉิน (สพฉ. / สภากาชาดไทย)
+                </h4>
+                <div id="feedback-explanation" class="text-sm sm:text-base text-gray-200 leading-relaxed space-y-2">
+                    <!-- Educational tips go here -->
+                </div>
+            </div>
+
+            <!-- Host Remarks -->
+            <div class="bg-slate-950/70 p-4 rounded-xl border-l-4 border-blue-500/80 mb-6 text-sm">
+                <p class="text-xs font-bold text-blue-400 font-mitr tracking-wider mb-0.5">💡 พี่ทศบอกต่อเพื่อวิทยาทาน</p>
+                <p id="feedback-host-tip" class="text-gray-300 italic">
+                    "ถูกต้องครับ! จำไปใช้ในสถานการณ์จริงได้เลยนะครับ!"
+                </p>
+            </div>
+
+            <!-- Action Button -->
+            <div class="text-center">
+                <button onclick="returnToBoard()" class="bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-extrabold text-base sm:text-lg py-3 px-10 rounded-full shadow-lg border border-yellow-300 transition-all active:scale-95">
+                    กลับสู่หน้าบอร์ดกู้ชีพ <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                </button>
+            </div>
+        </div>
+
+
+        <!-- ================= FINALE SCREEN (VICTORY / DEFEAT) ================= -->
+        <div id="screen-finale" class="hidden bg-gradient-to-br from-[#241a1a] to-[#0f0a0a] border-2 border-red-500/30 rounded-3xl p-6 sm:p-10 shadow-2xl text-center relative overflow-hidden">
+            <div class="absolute -top-10 -left-10 w-40 h-40 bg-red-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl"></div>
+
+            <div class="max-w-xl mx-auto space-y-6">
+                <div id="finale-emoji" class="text-6xl sm:text-7xl animate-bounce">
+                    🏆
+                </div>
+
+                <h2 id="finale-title" class="text-3xl sm:text-4xl font-extrabold text-gold tracking-wide">
+                    ผลการแข่งขันกู้ชีพสำเร็จ!
+                </h2>
+                <p id="finale-desc" class="text-sm sm:text-base text-gray-300 leading-relaxed font-light">
+                    รายละเอียดสรุปผลของแชมป์ทศกัณฐ์กู้ชีพ
+                </p>
+
+                <!-- Medal / Badge Box -->
+                <div class="bg-slate-900/80 border border-amber-500/20 p-5 rounded-2xl max-w-md mx-auto space-y-2">
+                    <p class="text-xs text-amber-500 font-mitr tracking-wider uppercase">ยศการกู้ชีพของคุณ</p>
+                    <h3 id="finale-rank" class="text-xl sm:text-2xl font-bold text-yellow-400">
+                        ผู้กล้ากู้ภัยระดับทองคำ
+                    </h3>
+                    <p class="text-xs text-gray-400 leading-relaxed" id="finale-rank-desc">
+                        คุณมีความรู้ที่แน่นแฟ้นและพร้อมช่วยเหลือเพื่อนมนุษย์ในสถานการณ์อันตรายสูงสุด!
+                    </p>
+                </div>
+
+                <!-- Reset / Play Again -->
+                <div class="pt-4 flex flex-col sm:flex-row justify-center gap-4">
+                    <button onclick="resetGame()" class="bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-extrabold text-base py-3 px-8 rounded-full shadow-lg border border-red-400 transition-all active:scale-95">
+                        <i class="fa-solid fa-rotate-left mr-2"></i> ท้าทายใหม่อีกครั้ง
+                    </button>
+                    <button onclick="printCertificate()" class="bg-slate-800 hover:bg-slate-700 text-gray-200 font-bold text-sm py-3 px-6 rounded-full transition-all">
+                        <i class="fa-solid fa-print mr-1.5"></i> พิมพ์ใบรับรองกู้ชีพจำลอง
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="no-print bg-slate-950 border-t border-slate-900 py-3.5 px-4 text-center">
+        <p class="text-[11px] text-gray-500 font-mitr font-light">
+            จัดทำขึ้นเพื่อส่งเสริมความรู้การช่วยชีวิตขั้นพื้นฐาน (First Aid & CPR) โดยมีต้นแบบจากเกมโชว์ ทศกัณฐ์ เวิร์คพอยท์ | สนับสนุนการเรียนรู้เรื่องสุขภาพเพื่อสังคมที่ปลอดภัย
+        </p>
+    </footer>
+
+    <script>
+        // State management
+        const maxLives = 3;
+        let lives = maxLives;
+        let currentScore = 0;
+        let completedChallenges = {}; // keeps track of { index: 'correct' | 'wrong' }
+        let currentChallengeIndex = null;
+        let timerInterval = null;
+        let timeLeft = 30;
+
+        // Challenge DB (10 unique interactives)
+        const challenges = [
+            {
+                title: "หน้ากู้ชีพที่ 1: จุดกดหน้าอก CPR",
+                topic: "การกู้ชีพขั้นพื้นฐาน (CPR)",
+                hostDialogue: "สถานการณ์วิกฤต! ชายอายุ 50 ปี ล้มฟุบลง หมดสติ ไม่หายใจ! ก่อนที่หน่วยกู้ชีพจะมาถึง การกู้ชีพต้องเริ่มขึ้นทันที... กดตรงจุดไหนหน้าอกจึงจะปลอดภัยที่สุด?",
+                question: "คลิกเลือก 'จุดกดหน้าอกสำหรับทำ CPR' ที่ถูกต้องที่สุดบนภาพร่างกาย",
+                desc: "ตำแหน่งที่ถูกต้องช่วยกระตุ้นการไหลเวียนโลหิตได้สูงสุดและลดความเสี่ยงกระดูกซี่โครงหัก",
+                type: "clickable-canvas",
+                setup(container) {
+                    container.innerHTML = `
+                        <div class="relative w-64 h-80 bg-slate-900 border border-slate-700 rounded-xl overflow-hidden flex items-center justify-center">
+                            <!-- Chest Silhouette -->
+                            <svg class="w-full h-full p-4" viewBox="0 0 100 120" id="cpr-svg">
+                                <rect width="100" height="120" fill="transparent" />
+                                <!-- Head & Neck -->
+                                <circle cx="50" cy="20" r="12" fill="#334155" />
+                                <rect x="44" y="28" width="12" height="15" fill="#334155" />
+                                <!-- Shoulders and Chest -->
+                                <path d="M15,55 Q50,30 85,55 L80,110 L20,110 Z" fill="#475569" />
+                                <!-- Collarbones -->
+                                <path d="M22,50 Q50,60 78,50" stroke="#1e293b" stroke-width="2.5" fill="none" />
+                                <!-- Sternum / Ribs outline -->
+                                <line x1="50" y1="52" x2="50" y2="88" stroke="#1e293b" stroke-width="4" stroke-dasharray="2,2" />
+                                
+                                <!-- Interactive Targets -->
+                                <!-- Target A: Left Upper Chest -->
+                                <circle cx="35" cy="62" r="6" id="cpr-target-A" class="cursor-pointer fill-slate-800 stroke-slate-500 hover:fill-red-500 transition" />
+                                <!-- Target B: Center Lower Half of Sternum (CORRECT) -->
+                                <circle cx="50" cy="72" r="7" id="cpr-target-B" class="cursor-pointer fill-slate-800 stroke-slate-500 hover:fill-amber-500 transition" />
+                                <!-- Target C: Abdomen / Stomach -->
+                                <circle cx="50" cy="100" r="6" id="cpr-target-C" class="cursor-pointer fill-slate-800 stroke-slate-500 hover:fill-red-500 transition" />
+                            </svg>
+                            <div class="absolute bottom-2 left-2 bg-slate-950/85 px-2 py-1 rounded text-[10px] text-gray-300">
+                                💡 แตะจุดที่คุณต้องการกดหน้าอก
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Add listeners
+                    const markCorrect = () => resolveChallenge(true);
+                    const markIncorrect = () => resolveChallenge(false);
+
+                    document.getElementById('cpr-target-A').addEventListener('click', markIncorrect);
+                    document.getElementById('cpr-target-B').addEventListener('click', markCorrect);
+                    document.getElementById('cpr-target-C').addEventListener('click', markIncorrect);
+                },
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: กึ่งกลางหน้าอก (ครึ่งล่างของกระดูกหน้าอก)</p>
+                    <p class="mt-2 text-gray-300">
+                        ตำแหน่งการวางส้นมือทำ CPR คือ <strong>"กึ่งกลางหน้าอก ระหว่างหัวนมสองข้าง"</strong> หรือครึ่งล่างของกระดูกสันอก โดยให้ประสานมือ ส้นมือสัมผัสอก แขนตึง ตั้งฉากกับผู้ป่วย 90 องศา และเริ่มกดลึก 5-6 ซม. ด้วยความเร็ว 100-120 ครั้งต่อนาที
+                    </p>
+                    <p class="mt-1 text-xs text-amber-500">
+                        *หมายเหตุ: การกดเอียงไปข้างซ้ายหรือขวามากเกินไป หรือต่ำลงมาแถวหน้าท้อง/ลิ้นปี่ อาจทำให้ซี่โครงหักและกระแทกอวัยวะภายในอย่างตับหรือปอดฉีกขาดได้
+                    </p>
+                `,
+                hostTip: "แม่นยำมากครับ! จำไว้ให้ดีนะครับ กึ่งกลางหน้าอก ครึ่งล่างกระดูกหน้าอก ห้ามกดเบี้ยวไปขวาหรือซ้ายเด็ดขาด!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 2: วิธีช่วยเด็กสำลักอาหาร (Heimlich)",
+                topic: "การปฐมพยาบาลสิ่งอุดกั้นทางเดินหายใจ",
+                hostDialogue: "สถานการณ์ฉุกเฉิน! เด็กโตมีลูกชิ้นติดคออย่างรุนแรง หน้าเริ่มเขียวและเอามือกุมคอ พูดไม่มีเสียง! คุณต้องเข้าไปปฐมพยาบาลอย่างไรจึงจะถูกต้อง?",
+                question: "เลือกตำแหน่งและวิธีการโอบกอดเพื่อกระทุ้งหน้าท้อง (Heimlich Maneuver)",
+                desc: "ทำอย่างรวดเร็วและเป็นจังหวะเพื่อสร้างความดันในทางเดินหายใจให้สิ่งแปลกปลอมหลุดออก",
+                type: "options-list",
+                options: [
+                    { id: "opt1", text: "อ้อมกอดรอบอก แล้วบีบหน้าอกอย่างแรงสุดแรงเกิดกะทันหัน", correct: false },
+                    { id: "opt2", text: "อ้อมจากข้างหลัง ใช้กำปั้นวางเหนือสะดือใต้ลิ้นปี่ กระทุ้งขึ้นและเข้าหาตัวอย่างรวดเร็ว", correct: true },
+                    { id: "opt3", text: "ให้นอนหงายแล้วใช้นิ้วชี้สอดเข้าไปกวาดลูกชิ้นออกมาตรงๆ", correct: false },
+                    { id: "opt4", text: "เขย่าไหล่เด็กให้แรงๆ พร้อมบอกให้เด็กไอออกแรงๆ เท่านั้น", correct: false }
+                ],
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: อ้อมกอดใต้ลิ้นปี่ กระทุ้งขึ้นและเข้าหาตัว</p>
+                    <p class="mt-2 text-gray-300">
+                        ขั้นตอนการปฐมพยาบาลผู้ที่กึ่งกลางทางเดินหายใจติดขัด (Heimlich Maneuver) สำหรับผู้ใหญ่และเด็กโต:
+                    </p>
+                    <ol class="list-decimal pl-5 mt-1 text-sm text-gray-300 space-y-1">
+                        <li>ยืนด้านหลังผู้ป่วย อ้อมมือทั้งสองข้างมากอด</li>
+                        <li>กำปั้นหนึ่งข้างวางไว้ <strong>"กึ่งกลางระหว่างสะดือและลิ้นปี่"</strong></li>
+                        <li>ใช้มืออีกข้างประสานกุมกำปั้นไว้</li>
+                        <li><strong>กระทุ้งเร็วและแรงในทิศทาง (เฉียงขึ้นและเข้าหาตัวเอง)</strong> ทำซ้ำๆ จนกว่าสิ่งอุดกั้นจะหลุดออก</li>
+                    </ol>
+                `,
+                hostTip: "จำไว้ว่า ห้ามเอานิ้วล้วงควานมั่วๆ ถ้ามองไม่เห็นสิ่งอุดตัน เพราะจะยิ่งดันลูกชิ้นให้ลงไปลึกกว่าเดิมครับ!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 3: โทรสายด่วนกู้ชีพ",
+                topic: "การประสานงานขอความช่วยเหลือทางการแพทย์",
+                hostDialogue: "เกิดอุบัติเหตุหรือมีผู้ป่วยหมดสติฉุกเฉินต่อหน้า! ประเทศไทยเรามีเบอร์โทรสารสาธารณสุขฉุกเฉินฟรี 24 ชั่วโมงที่สำคัญที่สุดเบอร์ใด?",
+                question: "กดรหัสเบอร์สายด่วนฉุกเฉินรักษาชีวิตของประเทศไทยให้ถูกต้องแล้วกดโทรออก",
+                desc: "เบอร์นี้มีทีมพยาบาลวิชาชีพคอยประเมินอาการและส่งทีมกู้ชีพชั้นสูงมารับ",
+                type: "dialpad",
+                setup(container) {
+                    container.innerHTML = `
+                        <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-4 flex flex-col items-center">
+                            <!-- Display -->
+                            <div class="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 px-4 text-center text-2xl font-mono tracking-widest text-amber-400 font-bold mb-4 min-h-[50px]" id="dial-display">
+                                -
+                            </div>
+                            <!-- Buttons Grid -->
+                            <div class="grid grid-cols-3 gap-3 w-full mb-4">
+                                ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `
+                                    <button class="bg-slate-800 hover:bg-slate-700 py-3 rounded-lg font-bold text-lg text-white font-mono transition active:scale-95 btn-dial" data-val="${n}">${n}</button>
+                                `).join('')}
+                                <button class="bg-red-950 text-red-400 hover:bg-red-900 py-3 rounded-lg font-bold text-lg font-mono transition active:scale-95" id="btn-dial-clear">C</button>
+                                <button class="bg-slate-800 hover:bg-slate-700 py-3 rounded-lg font-bold text-lg text-white font-mono transition active:scale-95 btn-dial" data-val="0">0</button>
+                                <button class="bg-green-600 hover:bg-green-500 text-slate-950 py-3 rounded-lg font-bold text-lg font-mitr transition active:scale-95" id="btn-dial-call">โทรออก</button>
+                            </div>
+                        </div>
+                    `;
+
+                    let digits = "";
+                    const display = document.getElementById('dial-display');
+                    
+                    document.querySelectorAll('.btn-dial').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            AudioSynth.playTick();
+                            if (digits.length < 4) {
+                                digits += btn.dataset.val;
+                                display.innerText = digits;
+                            }
+                        });
+                    });
+
+                    document.getElementById('btn-dial-clear').addEventListener('click', () => {
+                        AudioSynth.playTick();
+                        digits = "";
+                        display.innerText = "-";
+                    });
+
+                    document.getElementById('btn-dial-call').addEventListener('click', () => {
+                        if (digits === "1669") {
+                            resolveChallenge(true);
+                        } else {
+                            resolveChallenge(false);
+                        }
+                    });
+                },
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: 1669 (สถาบันการแพทย์ฉุกเฉินแห่งชาติ - สพฉ.)</p>
+                    <p class="mt-2 text-gray-300">
+                        <strong>เบอร์สายด่วน 1669</strong> คือเบอร์โทรฟรีเพื่อรับส่งผู้ป่วยวิกฤตและบริการทางการแพทย์ฉุกเฉินทั่วประเทศไทย ตลอด 24 ชั่วโมง
+                    </p>
+                    <p class="mt-1 text-xs text-gray-400">
+                        *ขั้นตอนเมื่อโทร 1669: แจ้งสถานที่เกิดเหตุให้ชัดเจน, บอกอาการผู้ป่วยว่าหมดสติหรือไม่หายใจ, แจ้งชื่อและเบอร์โทรติดต่อ และปฏิบัติตามคำแนะนำของพยาบาลประสานงานโดยห้ามวางสายก่อนได้รับอนุญาต
+                    </p>
+                `,
+                hostTip: "จำไว้ให้ดีนะครับ 1669 โทรฟรีตลอด 24 ชั่วโมง และโทรเมื่อมีภาวะฉุกเฉินจริงๆ เท่านั้นนะค้าบ!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 4: ลำดับขั้นตอนเครื่องช็อกไฟฟ้าหัวใจ (AED)",
+                topic: "การใช้เครื่อง AED ช่วยฟื้นคืนชีพ",
+                hostDialogue: "เครื่องช็อกหัวใจอัตโนมัติ (AED) คืออุปกรณ์ช่วยเหลือที่เพิ่มโอกาสรอดของผู้ป่วยหัวใจหยุดเต้นเฉียบพลันได้มากถึง 70% ลำดับขั้นการใช้งานที่ถูกต้องคืออะไร?",
+                question: "จัดลำดับขั้นตอนการใช้เครื่อง AED จากขั้นตอนแรกไปหาขั้นตอนสุดท้าย",
+                desc: "เรียงลำดับให้ถูกหลักสากลเพื่อการทำงานที่มีประสิทธิภาพและรวดเร็วที่สุด",
+                type: "sorting",
+                setup(container) {
+                    // Provide cards to click/reorder
+                    const steps = [
+                        { id: "stepA", text: "1. เปิดเครื่อง AED เป็นอันดับแรกสุด" },
+                        { id: "stepB", text: "2. แปะแผ่นนำไฟฟ้าลงบนหน้าอกผู้ป่วย" },
+                        { id: "stepC", text: "3. เสียบสายตัวเชื่อมแผ่นเข้าตัวเครื่อง" },
+                        { id: "stepD", text: "4. ตะโกนบอกให้ทุกคนถอยห่าง ก่อนกดช็อกไฟฟ้า" }
+                    ];
+                    
+                    // Shuffle steps
+                    const shuffled = [...steps].sort(() => Math.random() - 0.5);
+
+                    container.innerHTML = `
+                        <div class="w-full max-w-md space-y-3">
+                            <p class="text-xs text-amber-500 text-center font-mitr mb-2">แตะเรียงการจัดลำดับตามหัวข้อด้านล่างให้สมบูรณ์</p>
+                            <div class="space-y-2.5" id="sort-list-container">
+                                ${shuffled.map((step, idx) => `
+                                    <div class="bg-slate-900 border border-slate-700 hover:border-amber-500 rounded-xl p-3.5 flex items-center justify-between cursor-pointer transition active:scale-95" data-id="${step.id}" onclick="AudioSynth.playTick()">
+                                        <span class="text-sm text-gray-200 font-medium">${step.text}</span>
+                                        <div class="flex gap-1.5">
+                                            <button class="bg-slate-800 text-gray-300 w-8 h-8 rounded flex items-center justify-center hover:bg-slate-700 btn-up"><i class="fa-solid fa-arrow-up text-xs"></i></button>
+                                            <button class="bg-slate-800 text-gray-300 w-8 h-8 rounded flex items-center justify-center hover:bg-slate-700 btn-down"><i class="fa-solid fa-arrow-down text-xs"></i></button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <button class="w-full bg-amber-500 text-slate-950 font-bold py-3 px-6 rounded-xl mt-4 font-mitr" id="btn-sort-submit">ส่งคำตอบบอร์ดนี้</button>
+                        </div>
+                    `;
+
+                    // Simple movement handling
+                    const listContainer = document.getElementById('sort-list-container');
+                    
+                    listContainer.addEventListener('click', (e) => {
+                        const targetButton = e.target.closest('button');
+                        if (!targetButton) return;
+                        
+                        const item = targetButton.closest('[data-id]');
+                        if (targetButton.classList.contains('btn-up')) {
+                            const prev = item.previousElementSibling;
+                            if (prev) listContainer.insertBefore(item, prev);
+                        } else if (targetButton.classList.contains('btn-down')) {
+                            const next = item.nextElementSibling;
+                            if (next) listContainer.insertBefore(next, item);
+                        }
+                    });
+
+                    document.getElementById('btn-sort-submit').addEventListener('click', () => {
+                        const items = Array.from(listContainer.children);
+                        const currentOrder = items.map(el => el.dataset.id);
+                        const correctOrder = ["stepA", "stepB", "stepC", "stepD"];
+                        
+                        const isCorrect = JSON.stringify(currentOrder) === JSON.stringify(correctOrder);
+                        resolveChallenge(isCorrect);
+                    });
+                },
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือการจัดลำดับ: เปิดเครื่อง -> ติดแผ่นนำไฟฟ้า -> เสียบขั้วต่อ -> ช็อกหัวใจ</p>
+                    <p class="mt-2 text-gray-300">
+                        <strong>หลักการใช้เครื่อง AED:</strong> เมื่อนำเครื่องมาถึง ให้เปิดเครื่องทันทีเพื่อฟังเสียงไกด์คำสั่งภาษาไทย/อังกฤษ จากนั้นทำตามลำดับเครื่องบอก ซึ่งคือ แปะแผ่นนำไฟฟ้าที่หน้าอกขวาบนและขวาล่างของหัวใจ เสียบปลั๊กเครื่องวิเคราะห์ และสุดท้ายสั่งให้ทุกคน <strong>"ห้ามจับตัวผู้ป่วย (ถอยห่าง)"</strong> ก่อนกดปุ่มช็อกหัวใจเพื่อป้องกันอันตรายกระแสไฟรั่วไหล
+                    </p>
+                `,
+                hostTip: "จำกฎเหล็กไว้ให้ขึ้นใจนะครับ! ระหว่างเครื่องกำลัง 'ช็อก' ห้ามผู้ช่วยแตะตัวผู้ป่วยเด็ดขาด ไม่งั้นจะโดนไฟช็อกไปด้วยนะค้าบ!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 5: การห้ามเลือดกรณีแผลขนาดใหญ่",
+                topic: "การปฐมพยาบาลแผลเลือดออกรุนแรง",
+                hostDialogue: "ผู้ประสบภัยมีบาดแผลขนาดใหญ่ที่ท่อนแขนซ้าย มีเลือดสีแดงสดพุ่งพวยพุ่งออกมาปริมาณมาก (พุ่งตามจังหวะชีพจร) วิธีใดเป็นวิธีห้ามเลือดเบื้องต้นที่ดีและปลอดภัยที่สุด?",
+                question: "เลือกวิธีการห้ามเลือดขั้นแรกที่ถูกต้องเพื่อป้องกันภาวะช็อกจากการเสียเลือด",
+                desc: "การเสียเลือดปริมาณมากในเวลาอันสั้นทำให้สมองขาดเลือดและเสียชีวิตได้",
+                type: "options-list",
+                options: [
+                    { id: "opt1", text: "ใช้ขันหรือสายยางรัดต้นแขนส่วนบนให้แน่นแบบขันชะเนาะทันที โดยไม่กดแผล", correct: false },
+                    { id: "opt2", text: "ใช้ผ้าสะอาดปิดทับบาดแผลแล้วออกแรงกดลงไปตรงๆ (Direct Pressure) และยกส่วนนั้นขึ้นสูงเหนือระดับหัวใจ", correct: true },
+                    { id: "opt3", text: "โรยยาสมุนไพรบดละเอียดลงบนแผลเพื่อช่วยสมานแผลด่วน", correct: false },
+                    { id: "opt4", text: "ปล่อยให้เลือดไหลระบายออกมาเพื่อล้างสิ่งสกปรกให้หมดไปก่อน", correct: false }
+                ],
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: ปิดทับบาดแผลและออกแรงกดตรงๆ พร้อมยกส่วนนั้นให้สูงขึ้น</p>
+                    <p class="mt-2 text-gray-300">
+                        ขั้นตอนการห้ามเลือดที่มีประสิทธิภาพและปลอดภัยสูงสุดต่อผู้ป่วย:
+                    </p>
+                    <ul class="list-disc pl-5 text-sm text-gray-300 space-y-1 mt-1">
+                        <li>ใช้ผ้าสะอาดหนาๆ กดตรงลงไปบนบาดแผลอย่างมั่นคงต่อเนื่อง</li>
+                        <li>หากแผลอยู่ที่แขนหรือขา ให้ยกยกแขนหรือขาข้างนั้นขึ้นให้สูงขึ้นเพื่อลดแรงดันของเลือด</li>
+                        <li>หากเลือดชุ่มทะลุผ้า ห้ามดึงผ้าผืนแรกออก แต่ให้เอาผ้าผืนใหม่ทับด้านบนแล้วกดต่อทันที</li>
+                    </ul>
+                `,
+                hostTip: "การรัดรอบแขนแน่นเกินไปแบบสุ่มเสี่ยง (ขันชะเนาะมั่วซั่ว) อาจทำให้เนื้อเยื่อปลายแขนขาดเลือดจนถึงขั้นเน่าและต้องตัดแขนทิ้งได้ครับ!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 6: การปฐมพยาบาลคนไข้ที่มีอาการ 'ชัก'",
+                topic: "การช่วยเหลือผู้ป่วยมีอาการเกร็งชัก",
+                hostDialogue: "มีนักท่องเที่ยวข้างตัวเกิดอาการชักเกร็ง ตาค้าง ล้มพับลงไปกับพื้น ชักกระตุกอย่างหนัก! วิธีใดคือวิธีจัดการดูแลที่เหมาะสมและถูกต้อง?",
+                question: "เลือกวิธีการช่วยเหลือผู้ป่วยกำลังชักที่ปลอดภัยที่สุด",
+                desc: "ความเข้าใจผิดในประวัติศาสตร์เกี่ยวกับการปฐมพยาบาลอาการชักเป็นอันตรายอย่างสูง",
+                type: "options-list",
+                options: [
+                    { id: "opt1", text: "รีบเอาช้อน ช้อนส้อม หรือไม้บรรทัดเหล็ก งัดปากและใส่ไว้ในปากเพื่อป้องกันการกัดลิ้น", correct: false },
+                    { id: "opt2", text: "ช่วยกันกุมจับตัวผู้ป่วยไว้ให้แน่นๆ กดทับแขนขาไม่ให้สั่นเพื่อป้องกันกระดูกหัก", correct: false },
+                    { id: "opt3", text: "ดูแลรอบตัวให้ปลอดภัย เคลียร์ของแหลมคม หาของนุ่มมารองศีรษะ และห้ามงัดปาก", correct: true },
+                    { id: "opt4", text: "กรอกยาแก้ชักหรือน้ำแดงเย็นๆ เข้าปากเพื่อเรียกสติผู้ป่วย", correct: false }
+                ],
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: ปลดปล่อยรอบตัวให้ปลอดภัย หาอะไรรองหัว และห้ามงัดปากเด็ดขาด</p>
+                    <p class="mt-2 text-gray-300">
+                        กฎทองคำสำหรับการดูแลคนไข้ชัก: <strong>"ไม่งัด ไม่กด ไม่จับ ไม่กรอกยา"</strong>
+                    </p>
+                    <p class="text-sm text-gray-300 mt-1">
+                        การนำสิ่งของเช่น ช้อนหรือไม้บรรทัดเหล็กไปงัดปากผู้ป่วย มักทำให้ฟันหัก เศษฟันตกลงไปอุดกั้นหลอดลมจนขาดอากาศหายใจเสียชีวิต ส่วนการจับกดรัดตัวแรงๆ อาจกระตุ้นให้กล้ามเนื้อบาดเจ็บหรือกระดูกหักได้ สิ่งที่ควรทำคือคลายเสื้อผ้า ย้ายของอันตรายออก และให้ผู้ป่วยชักสงบลงไปเอง
+                    </p>
+                `,
+                hostTip: "จำไว้ว่า 'ไม่งัด ไม่กด ไม่จับ ไม่กรอกยา' นะครับ! ให้ประคองและระวังศีรษะกระแทกพื้นก็พอครับ"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 7: แผลไหม้น้ำร้อนลวกระดับแรก",
+                topic: "การปฐมพยาบาลแผลไฟไหม้น้ำร้อนลวก",
+                hostDialogue: "ขณะทำอาหาร น้ำร้อนจัดหกสาดใส่หน้าแข้ง เป็นผิวดำแดง พุพอง แสบร้อนมาก! สิ่งใดที่ควรนำมาปฐมพยาบาลเป็นลำดับแรกตามมาตรฐานการแพทย์?",
+                question: "เลือกวัสดุ/วิธีการปฐมพยาบาลลดความร้อนบาดแผลไฟไหม้ที่ถูกต้อง",
+                desc: "การลดอุณหภูมิผิวหนังอย่างเหมาะสมช่วยยับยั้งการลุกลามของความร้อนลึกลงชั้นใต้ผิว",
+                type: "options-list",
+                options: [
+                    { id: "opt1", text: "บีบยาสีฟันสูตรเย็นเคลือบทับหนาๆ ทั่วบาดแผลทันที", correct: false },
+                    { id: "opt2", text: "ล้างผ่านด้วยน้ำอุณหภูมิห้องหรือเปิดก๊อกล้างเบาๆ นานประมาณ 10-20 นาที", correct: true },
+                    { id: "opt3", text: "ประคบถูบาดแผลด้วยก้อนน้ำแข็งโดยตรงอย่างแรงเพื่อให้น้ำแข็งละลายดับร้อน", correct: false },
+                    { id: "opt4", text: "ใช้น้ำปลาร้าหรือขี้ผึ้งสูตรดั้งเดิมชโลมทับแผลลดแสบร้อน", correct: false }
+                ],
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: ล้างเปิดไหลผ่านด้วยน้ำสะอาดอุณหภูมิห้อง</p>
+                    <p class="mt-2 text-gray-300">
+                        <strong>การปฐมพยาบาลแผลน้ำร้อนลวก:</strong> ให้ล้างผ่านน้ำสะอาดอุณหภูมิห้องประมาณ 10-20 นาทีเพื่อระบายความร้อนสะสมออกอย่างนุ่มนวล จากนั้นซับแห้งปิดด้วยผ้าสะอาดเบาๆ 
+                    </p>
+                    <p class="mt-1 text-xs text-amber-500">
+                        *ข้อห้าม: ยาสีฟัน, แป้งเย็น, หรือน้ำปลา จะสะสมสิ่งสกปรกและติดเชื้อรุนแรง ส่วนน้ำแข็งเย็นจัดจะทำให้หลอดเลือดที่ผิวหนังหดตัวฉับพลัน เกิดเนื้อเยื่อขาดเลือดและเนื้อตายลึกขึ้น
+                    </p>
+                `,
+                hostTip: "ยาสีฟันสูตรเย็นห้ามใช้นะค้าบ! เพราะนั่นไม่ใช่ยาวิเศษ แต่เป็นแหล่งสะสมแบคทีเรียที่จะลามเข้าสู่กระแสเลือดเลยทีเดียว!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 8: อาการลมแดด (Heatstroke) วิกฤตร่างกาย",
+                topic: "การช่วยเหลือผู้มีอาการลมแดดเฉียบพลัน",
+                hostDialogue: "นักกรีฑาวิ่งกลางแดดจัด อุณหภูมิร่างกายพุ่งสูงเกิน 40 องศาเซลเซียส ผิวแห้งแดง ไม่มีเหงื่อ ซึมสับสนและจะหมดสติ! การลดความร้อนด่วนตรงจุดใดมีประสิทธิภาพระบายอุณหภูมิร่างกายมากที่สุด?",
+                question: "คลิกตำแหน่งทางสรีรวิทยาเพื่อวางประคบเย็นระบายอุณหภูมิหัวใจเร็วที่สุดบนโมเดล",
+                desc: "ตำแหน่งที่มีหลอดเลือดแดงใหญ่อยู่ชิดผิวหนัง ช่วยให้ระบายอุณหภูมิเลือดกลับเข้าแกนกลางร่างกายได้เร็วที่สุด",
+                type: "clickable-canvas-heat",
+                setup(container) {
+                    container.innerHTML = `
+                        <div class="relative w-64 h-80 bg-slate-900 border border-slate-700 rounded-xl overflow-hidden flex items-center justify-center">
+                            <!-- Silhouette -->
+                            <svg class="w-full h-full p-4" viewBox="0 0 100 120" id="heat-svg">
+                                <rect width="100" height="120" fill="transparent" />
+                                <circle cx="50" cy="20" r="10" fill="#475569" />
+                                <rect x="45" y="28" width="10" height="15" fill="#475569" />
+                                <path d="M15,55 Q50,30 85,55 L80,110 L20,110 Z" fill="#64748b" />
+                                
+                                <!-- Heatstroke placing targets -->
+                                <!-- Correct Zone 1: Side of Neck (หลอดเลือดคอ) -->
+                                <circle cx="50" cy="32" r="5" id="heat-target-neck" class="cursor-pointer fill-slate-800 stroke-slate-500 hover:fill-blue-500 transition" />
+                                <!-- Correct Zone 2: Armpits (รักแร้สองข้าง) -->
+                                <circle cx="30" cy="55" r="5" id="heat-target-armpit-L" class="cursor-pointer fill-slate-800 stroke-slate-500 hover:fill-blue-500 transition" />
+                                <circle cx="70" cy="55" r="5" id="heat-target-armpit-R" class="cursor-pointer fill-slate-800 stroke-slate-500 hover:fill-blue-500 transition" />
+                                <!-- Wrong Zone: Hands (มือ) -->
+                                <circle cx="20" cy="100" r="5" id="heat-target-hand" class="cursor-pointer fill-slate-800 stroke-slate-500 hover:fill-red-500 transition" />
+                            </svg>
+                            <div class="absolute bottom-2 left-2 bg-slate-950/85 px-2 py-1 rounded text-[10px] text-gray-300">
+                                💡 แตะเลือกตําแหน่งระบายร้อนกระแสหิมพานต์ (เส้นเลือดใหญ่รักแร้/ซอกคอ)
+                            </div>
+                        </div>
+                    `;
+
+                    document.getElementById('heat-target-neck').addEventListener('click', () => resolveChallenge(true));
+                    document.getElementById('heat-target-armpit-L').addEventListener('click', () => resolveChallenge(true));
+                    document.getElementById('heat-target-armpit-R').addEventListener('click', () => resolveChallenge(true));
+                    document.getElementById('heat-target-hand').addEventListener('click', () => resolveChallenge(false));
+                },
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: บริเวณข้อพับ ซอกคอ รักแร้ ขาหนีบ</p>
+                    <p class="mt-2 text-gray-300">
+                        เมื่อเกิดอาการฮีทสโตรก (Heatstroke) ต้องลดไข้และระบายความร้อนของร่างกายให้เร็วที่สุด โดยการพาคนไข้เข้าที่ร่ม ถอดคลายเสื้อผ้า ประคบผ้าเย็นชุบน้ำผสมน้ำแข็งตามบริเวณที่หลอดเลือดใหญ่ใกล้ชิดผิวหนัง คือ <strong>"ซอกคอ รักแร้ ขาหนีบ และข้อพับต่างๆ"</strong> เพื่อให้เลือดเย็นไหลหมุนเวียนไปหล่อเลี้ยงหัวใจและสมองอย่างรวดเร็ว
+                    </p>
+                `,
+                hostTip: "ระวังด้วยนะครับ ลมแดดสามารถเป็นอันตรายถึงชีวิตได้ในเวลาไม่กี่นาที การระบายความร้อนตามจุดข้อพับเหล่านี้ช่วยรักษาชีวิตเขาได้ครับ!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 9: อารักขารักษาแผลโดน 'งูกัด'",
+                topic: "การปฐมพยาบาลกรณีถูกงูพิษกัด",
+                hostDialogue: "ขณะก้มลงเก็บของ ถูกงูไม่ทราบชนิดกัดที่หลังเท้า ขอบแผลมีรอยเขี้ยวพิษชัดเจน บวมช้ำเจ็บปวดลามขึ้นหน้าแข้ง วิธีรักษาชีวิตที่ถูกต้องทำอย่างไร?",
+                question: "เลือกแนวทางดูแลแผลจากงูกัดที่สอดคล้องตามแนวปฏิบัติการแพทย์แผนปัจจุบัน",
+                desc: "การรักษาระดับคงที่ของสรีระและการไหลเวียนโลหิตช่วยระงับการกระจายของพิษงูเข้าสู่ส่วนกลาง",
+                type: "options-list",
+                options: [
+                    { id: "opt1", text: "ใช้ปากดูดพิษออกจากรอยแผลเขี้ยวให้มากที่สุด แล้วรีบบ้วนทิ้ง", correct: false },
+                    { id: "opt2", text: "ล้างแผลให้สะอาด ดามเท้าให้อยู่กับที่ลดการเคลื่อนไหว พยายามให้แผลอยู่ต่ำกว่าระดับหัวใจ แล้วรีบพึ่งแพทย์", correct: true },
+                    { id: "opt3", text: "กรีดแผลด้วยมีดคัตเตอร์โกนสั่นๆ ให้เลือดสีดำชั่วร้ายไหลพุ่งออกมาเพื่อชะล้างพิษ", correct: false },
+                    { id: "opt4", text: "รัดข้อเท้าด้วยสายยางให้แน่นสุดกำลังเพื่อกักขังพิษงูให้อยู่เฉพาะเท้า", correct: false }
+                ],
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: ล้างสะอาด พยายามดามอยู่นิ่งๆ วางอวัยวะต่ำกว่าหัวใจ ส่งโรงพยาบาล</p>
+                    <p class="mt-2 text-gray-300">
+                        แนวทางการดูแลผู้ถูกงูพิษกัด:
+                    </p>
+                    <ul class="list-disc pl-5 text-sm text-gray-300 space-y-1 mt-1">
+                        <li><strong>ดามหรือจัดอวัยวะส่วนนั้นให้นิ่งที่สุด</strong> (การขยับกล้ามเนื้อจะเพิ่มการฉีดพิษงูเข้าหลอดน้ำเหลือง)</li>
+                        <li><strong>ให้อวัยวะส่วนนั้นอยู่ในระดับต่ำกว่าหัวใจ</strong> เพื่อชะลอการไหลเวียนของพิษเข้าสู่ระบบหลัก</li>
+                        <li><strong>ห้ามกรีด ห้ามดูดแผล ห้ามรัดตึงรุนแรง (ขันชะเนาะ)</strong> เพราะกระตุ้นเนื้อตายเน่าและติดเชื้อในกระแสเลือด</li>
+                    </ul>
+                `,
+                hostTip: "อย่าทำเลียนแบบภาพยนตร์ในอดีตนะครับ! การดูดแผลด้วยปากหรือกรีดแผลนอกจากจะไม่ช่วยแล้ว ยังเสี่ยงติดเชื้อรุนแรงทั้งผู้ป่วยและผู้ช่วยด้วยครับ!"
+            },
+            {
+                title: "หน้ากู้ชีพที่ 10: ท่าพักฟื้นสำหรับผู้หมดสติ (Recovery Position)",
+                topic: "จัดท่านอนให้ผู้หมดสติแต่ยังหายใจอยู่",
+                hostDialogue: "ในที่สุดก็ถึงหน้ากู้ชีพที่สิบ! หากช่วยกู้ชีพหรือดูแลจนคนไข้เริ่มขยับตัว หายใจได้เองแล้ว แต่ยังมีอาการสะลึมสะลือและยังไม่ได้สติร้อยเปอร์เซ็นต์ ท่านอนประคองความปลอดภัยใดดีที่สุด?",
+                question: "เลือกท่านอนพักฟื้นกู้ชีพ (Recovery Position) ที่ปลอดภัยต่อระบบทางเดินหายใจ",
+                desc: "ท่านี้ช่วยป้องกันลิ้นตกไปอุดหลอดลม และระบายน้ำลายหรืออาเจียนออกปากได้ดีเพื่อป้องกันการสำลัก",
+                type: "options-list",
+                options: [
+                    { id: "opt1", text: "ท่านอนหงายตรง แขนแนบลำตัว หนุนหมอนสูงหนาๆ เพื่อยกศีรษะ", correct: false },
+                    { id: "opt2", text: "ท่านอนคว่ำหน้า แขนกางเหยียดตรง ลำคอตรงขนานพื้นเตียง", correct: false },
+                    { id: "opt3", text: "ท่านอนตะแคงกึ่งคว่ำ นอนหนุนหัวเข่าข้างบนงอขึ้น 90 องศา แขนบนหนุนประคองข้างแก้ม", correct: true },
+                    { id: "opt4", text: "ท่านั่งก้มหน้าพับตัว หัวเข่าชันชิดชิดอก", correct: false }
+                ],
+                explanation: `
+                    <p class="font-bold text-emerald-400">คำตอบที่ถูกต้องคือ: ท่านอนตะแคงกึ่งคว่ำ (Recovery Position)</p>
+                    <p class="mt-2 text-gray-300">
+                        <strong>ท่าพักฟื้น (Recovery Position):</strong> เป็นท่ากู้ภัยระดับสากลสำหรับผู้หมดสติที่ยังมีชีพจรและยังคงหายใจเองได้ การจัดท่าโดยนอนตะแคงข้าง งอเข่ากึ่งคว่ำช่วยให้คอหงายเล็กน้อย ป้องกันทางเดินหายใจถูกปิดกั้นจากโคนลิ้นตก และช่วยให้อาเจียนหรือน้ำลายไหลออกจากริมฝีปากได้เองโดยไม่สำลักเข้าสู่ปอดจนเสียชีวิตขณะไร้สติ
+                    </p>
+                `,
+                hostTip: "เยส! ท่าตะแคงกู้ชีพนี้สำคัญมาก โดยเฉพาะกับคนไข้ที่กู้ชีพฟื้นขึ้นมาใหม่ๆ หรือคนเป็นลมเพื่อป้องกันการขาดอากาศหายใจซ้ำสองครับ!"
+            }
+        ];
+
+        function showScreen(screenId) {
+            document.getElementById('screen-lobby').classList.add('hidden');
+            document.getElementById('screen-board').classList.add('hidden');
+            document.getElementById('screen-challenge').classList.add('hidden');
+            document.getElementById('screen-feedback').classList.add('hidden');
+            document.getElementById('screen-finale').classList.add('hidden');
+
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function updateLivesUI() {
+            const container = document.getElementById('heart-container');
+            container.innerHTML = "";
+            for (let i = 0; i < maxLives; i++) {
+                if (i < lives) {
+                    container.innerHTML += `<i class="fa-solid fa-heart text-red-500 text-lg animate-pulse"></i>`;
+                } else {
+                    container.innerHTML += `<i class="fa-regular fa-heart text-slate-700 text-lg"></i>`;
+                }
+            }
+        }
+
+        function updateScoreUI() {
+            document.getElementById('global-score').innerText = `${currentScore} / 10`;
+        }
+
+        // Initialize / Start Game
+        function startGame() {
+            AudioSynth.playGong();
+            lives = maxLives;
+            currentScore = 0;
+            completedChallenges = {};
+            updateLivesUI();
+            updateScoreUI();
+            buildBoard();
+            showScreen('screen-board');
+        }
+
+        function printCertificate() {
+            window.print();
+        }
+
+        function resetGame() {
+            startGame();
+        }
+
+        function buildBoard() {
+            const grid = document.getElementById('totsakan-faces-grid');
+            grid.innerHTML = "";
+
+            challenges.forEach((ch, idx) => {
+                const status = completedChallenges[idx];
+                let content = "";
+                let cardClass = "face-card cursor-pointer bg-gradient-to-b from-[#1c2230] to-[#121620] border-2 border-slate-700 hover:border-amber-500 rounded-2xl p-4 flex flex-col items-center justify-between min-h-[140px]";
+                
+                // SVG Face with changing theme based on status
+                let fillFaceColor = "#154332"; // Standard green giant face
+                let eyeColor = "#111827";
+
+                if (status === 'correct') {
+                    fillFaceColor = "#1e3a8a"; // Victory Blue
+                    cardClass = "bg-emerald-950/40 border-2 border-emerald-500 rounded-2xl p-4 flex flex-col items-center justify-between min-h-[140px] opacity-85";
+                } else if (status === 'wrong') {
+                    fillFaceColor = "#991b1b"; // Defeat Red
+                    cardClass = "bg-red-950/30 border-2 border-red-900 rounded-2xl p-4 flex flex-col items-center justify-between min-h-[140px] opacity-60";
+                }
+
+                const faceSVG = `
+                    <svg class="w-16 h-16 mx-auto mb-2 drop-shadow-md" viewBox="0 0 100 100">
+                        <path d="M50,10 C35,22 30,35 30,52 C30,70 38,82 50,87 C62,82 70,70 70,52 C70,35 65,22 50,10 Z" fill="${fillFaceColor}" stroke="#f59e0b" stroke-width="1.8" />
+                        <path d="M50,10 L48,25 L52,25 Z" fill="#f59e0b" />
+                        <circle cx="38" cy="46" r="5" fill="#ffffff" />
+                        <circle cx="62" cy="46" r="5" fill="#ffffff" />
+                        <circle cx="39" cy="46" r="2.5" fill="${eyeColor}" />
+                        <circle cx="61" cy="46" r="2.5" fill="${eyeColor}" />
+                        <path d="M35,64 Q50,70 65,64" stroke="#f59e0b" stroke-width="1.5" fill="none" />
+                        <!-- Golden details -->
+                        <polygon points="36,61 38,65 40,61" fill="#ffffff" />
+                        <polygon points="64,61 62,65 60,61" fill="#ffffff" />
+                    </svg>
+                `;
+
+                let badgeHTML = `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full font-mitr">ด่านที่ ${idx + 1}</span>`;
+                if (status === 'correct') {
+                    badgeHTML = `<span class="bg-emerald-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full"><i class="fa-solid fa-check"></i> สำเร็จ</span>`;
+                } else if (status === 'wrong') {
+                    badgeHTML = `<span class="bg-red-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full"><i class="fa-solid fa-xmark"></i> เสียชีวิต</span>`;
+                }
+
+                grid.innerHTML += `
+                    <div class="${cardClass}" onclick="openChallenge(${idx})">
+                        ${faceSVG}
+                        <div class="text-center w-full mt-1">
+                            <h4 class="text-xs font-bold text-gray-200 line-clamp-1 mb-1">หน้ากู้ชีพ ${idx + 1}</h4>
+                            ${badgeHTML}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openChallenge(index) {
+            // Check if already attempted
+            if (completedChallenges[index]) {
+                // Done already
+                return;
+            }
+
+            AudioSynth.playGong();
+            currentChallengeIndex = index;
+            const challenge = challenges[index];
+
+            // UI Setup
+            document.getElementById('challenge-badge').innerText = `ด่านท้าทายที่ ${index + 1}`;
+            document.getElementById('challenge-topic').innerText = challenge.topic;
+            document.getElementById('challenge-question').innerText = challenge.question;
+            document.getElementById('challenge-desc').innerText = challenge.desc;
+            document.getElementById('host-speech').innerText = `"${challenge.hostDialogue}"`;
+
+            // Reset Timer
+            timeLeft = 35;
+            document.getElementById('challenge-timer').innerText = timeLeft;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('challenge-timer').innerText = timeLeft;
+                if (timeLeft <= 5) {
+                    AudioSynth.playTick(); // Tick on last 5 seconds
+                }
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    resolveChallenge(false); // Time out counts as failure
+                }
+            }, 1000);
+
+            // Setup custom interaction area
+            const interactiveArea = document.getElementById('interactive-area');
+            interactiveArea.innerHTML = ""; // Clear
+
+            if (challenge.type === "options-list") {
+                // Build a nice multiple choice card design
+                interactiveArea.innerHTML = `
+                    <div class="grid grid-cols-1 gap-3 w-full max-w-xl">
+                        ${challenge.options.map(opt => `
+                            <button class="bg-slate-900 border border-slate-700 hover:border-amber-400 hover:bg-slate-800 text-left p-3.5 rounded-xl transition text-xs sm:text-sm font-medium text-gray-200 active:scale-95 duration-200 btn-option-select" data-correct="${opt.correct}">
+                                <i class="fa-regular fa-circle-dot mr-2.5 text-amber-500/80"></i> ${opt.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+
+                // Listeners
+                document.querySelectorAll('.btn-option-select').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const isCorrect = btn.dataset.correct === "true";
+                        resolveChallenge(isCorrect);
+                    });
+                });
+            } else if (challenge.type === "clickable-canvas" || challenge.type === "clickable-canvas-heat") {
+                challenge.setup(interactiveArea);
+            } else if (challenge.type === "dialpad") {
+                challenge.setup(interactiveArea);
+            } else if (challenge.type === "sorting") {
+                challenge.setup(interactiveArea);
+            }
+
+            showScreen('screen-challenge');
+        }
+
+        function resolveChallenge(isCorrect) {
+            clearInterval(timerInterval);
+            
+            const currentChallenge = challenges[currentChallengeIndex];
+            
+            if (isCorrect) {
+                AudioSynth.playCorrect();
+                completedChallenges[currentChallengeIndex] = 'correct';
+                currentScore++;
+                
+                // Feedback Page UI Correct
+                document.getElementById('feedback-icon-container').className = "w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl mb-4 border-4 bg-emerald-950/80 text-emerald-500 border-emerald-500 animate-bounce";
+                document.getElementById('feedback-icon-container').innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+                document.getElementById('feedback-title').innerText = "คำตอบถูกต้องสมบูรณ์!";
+                document.getElementById('feedback-title').className = "text-2xl sm:text-3xl font-extrabold mb-1 text-emerald-400";
+                document.getElementById('feedback-subtitle').innerText = "คุณรักษาชีวิตผู้ป่วยในด่านนี้ได้สำเร็จ!";
+                document.getElementById('feedback-host-tip').innerText = `"${currentChallenge.hostTip}"`;
+            } else {
+                AudioSynth.playWrong();
+                completedChallenges[currentChallengeIndex] = 'wrong';
+                lives--;
+                
+                // Feedback Page UI Incorrect
+                document.getElementById('feedback-icon-container').className = "w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl mb-4 border-4 bg-red-950/80 text-red-500 border-red-500 shake-element";
+                document.getElementById('feedback-icon-container').innerHTML = `<i class="fa-solid fa-circle-xmark"></i>`;
+                document.getElementById('feedback-title').innerText = "ตอบผิด หรือ หมดเวลา!";
+                document.getElementById('feedback-title').className = "text-2xl sm:text-3xl font-extrabold mb-1 text-red-500";
+                document.getElementById('feedback-subtitle').innerText = "ชีวิตผู้ป่วยตกอยู่ในความเสี่ยงอย่างร้ายแรง!";
+                document.getElementById('feedback-host-tip').innerText = `"น่าเสียดายครับ ด่านนี้ตอบผิดไป แต่ยังเอาใหม่ได้นะครับ มาศึกษาข้อมูลข้างล่างเพื่อแก้ตัวกันเถอะครับ"`;
+            }
+
+            // Bind explanation and render
+            document.getElementById('feedback-explanation').innerHTML = currentChallenge.explanation;
+            
+            updateLivesUI();
+            updateScoreUI();
+            
+            showScreen('screen-feedback');
+        }
+
+        function returnToBoard() {
+            // Check win/lose conditions
+            const totalPlayed = Object.keys(completedChallenges).length;
+            
+            if (lives <= 0) {
+                // Game Over
+                triggerFinale(false);
+            } else if (totalPlayed === 10) {
+                // Completed all 10 faces
+                triggerFinale(true);
+            } else {
+                buildBoard();
+                showScreen('screen-board');
+            }
+        }
+
+        function triggerFinale(isWin) {
+            const title = document.getElementById('finale-title');
+            const desc = document.getElementById('finale-desc');
+            const emoji = document.getElementById('finale-emoji');
+            const rank = document.getElementById('finale-rank');
+            const rankDesc = document.getElementById('finale-rank-desc');
+
+            if (isWin && currentScore >= 8) {
+                AudioSynth.playFanfare();
+                emoji.innerText = "🏆";
+                title.innerText = "ผู้พิชิต 'แจ็กพอตทศกัณฐ์กู้ชีพ'!";
+                desc.innerText = `ขอปรบมือให้คุณอย่างยิ่งใหญ่สูงสุด! คุณฝ่าด่านอุปสรรคชีวิตทั้ง 10 ด่าน และช่วยเหลือผู้ป่วยรอดชีวิตได้มากถึง ${currentScore} ใน 10 คน!`;
+                rank.innerText = "ยศกู้ภัยระดับ: จอมกู้ชีพทองคำทศกัณฐ์";
+                rank.className = "text-xl sm:text-2xl font-bold text-yellow-400";
+                rankDesc.innerText = "คุณมีความรู้ความเข้าใจการแพทย์ฉุกเฉินและปฐมพยาบาลระดับยอดเยี่ยม พร้อมนำพาความปลอดภัยสู่คนรอบตัวในชีวิตจริง!";
+            } else if (isWin && currentScore < 8) {
+                AudioSynth.playFanfare();
+                emoji.innerText = "🎖️";
+                title.innerText = "ผ่านการท้าทายกู้ชีพสำเร็จ!";
+                desc.innerText = `คุณพิชิตครบทั้ง 10 ด่านช่วยชีวิต โดยช่วยเหลือผู้รอดชีวิตได้ ${currentScore} ด่านจาก 10 ด่าน!`;
+                rank.innerText = "ยศกู้ภัยระดับ: อาสาสมัครกู้ภัยมือฉกาจ";
+                rank.className = "text-xl sm:text-2xl font-bold text-amber-400";
+                rankDesc.innerText = "คุณมีความรู้ความเข้าใจที่ดี แต่ยังสามารถพัฒนาและจดจำจุดเล็กๆ น้อยๆ เพื่อเพิ่มประสิทธิภาพการรอดชีวิตของเพื่อนมนุษย์ได้มากขึ้นอีกนะ!";
+            } else {
+                AudioSynth.playWrong();
+                emoji.innerText = "💔";
+                title.innerText = "การท้าทายสิ้นสุดลง...";
+                desc.innerText = `น่าเสียดายที่พลังชีวิตกู้ชีพของคุณหมดลงก่อน (ช่วยเหลือผิดพลาดเกิน 3 ครั้ง) ทำให้ผู้ประสบภัยไม่ได้รับการปฐมพยาบาลที่ถูกต้องทันเวลา`;
+                rank.innerText = "ยศกู้ภัยระดับ: ผู้เริ่มต้นศึกษาการกู้ภัย";
+                rank.className = "text-xl sm:text-2xl font-bold text-red-400";
+                rankDesc.innerText = "การปฐมพยาบาลเป็นวิชาชีวิตที่ซับซ้อนและสำคัญยิ่ง อย่าเพิ่งท้อถอย! กดเริ่มเล่นใหม่อีกรอบเพื่ออ่านทวนเฉลยคู่มือและก้าวขึ้นมาเป็นจอมกู้ชีพทองคำ!";
+            }
+
+            showScreen('screen-finale');
+        }
+
+        // Initialize state on window load
+        window.onload = function() {
+            showScreen('screen-lobby');
+            updateLivesUI();
+            updateScoreUI();
+        };
+    </script>
+</body>
+</html>
